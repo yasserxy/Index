@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +65,7 @@ private fun IndexHomeScreen(
     repo: MarketRepository,
     initialPrefs: WidgetPrefs
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refreshMinutes by remember { mutableIntStateOf(initialPrefs.refreshMinutes) }
     var glassAlpha by remember { mutableFloatStateOf(initialPrefs.glassAlpha) }
@@ -192,21 +194,18 @@ private fun IndexHomeScreen(
 
             Button(
                 onClick = {
-                    val context = repo.run {
-                        savePrefs(
-                            WidgetPrefs(
-                                refreshMinutes = refreshMinutes,
-                                glassAlpha = glassAlpha,
-                                showUsdRate = showUsdRate
-                            )
+                    repo.savePrefs(
+                        WidgetPrefs(
+                            refreshMinutes = refreshMinutes,
+                            glassAlpha = glassAlpha,
+                            showUsdRate = showUsdRate
                         )
-                        null
-                    }
+                    )
+                    GoldUpdateWorker.schedule(context, refreshMinutes)
                     scope.launch {
                         statusMessage = "Saved (${refreshMinutes}m) — updating widget..."
-                        GoldLiquidWidget().updateAll(
-                            context ?: return@launch
-                        )
+                        GoldLiquidWidget().updateAll(context)
+                        statusMessage = "Synced (${refreshMinutes}m)"
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
